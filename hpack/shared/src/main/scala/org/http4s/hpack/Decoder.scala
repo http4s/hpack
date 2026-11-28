@@ -318,14 +318,18 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
 
                 if (indexType == IndexType.NONE) {
                   // Value is unused so skip bytes
-                  state = State.SKIP_LITERAL_HEADER_VALUE;
+                  state =
+                    if (valueLength == 0) State.READ_HEADER_REPRESENTATION
+                    else State.SKIP_LITERAL_HEADER_VALUE;
                   return;
                 }
 
                 // Check new header size against max dynamic table size
                 if (newHeaderSize + HEADER_ENTRY_OVERHEAD > dynamicTable.capacity) {
                   dynamicTable.clear();
-                  state = State.SKIP_LITERAL_HEADER_VALUE;
+                  state =
+                    if (valueLength == 0) State.READ_HEADER_REPRESENTATION
+                    else State.SKIP_LITERAL_HEADER_VALUE;
                   return;
                 }
               }
@@ -405,8 +409,14 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
 
   /** End the current header block. Returns if the header field has been truncated.
     * This must be called after the header block has been completely decoded.
+    *
+    * @throws IOException if the block is incomplete.
     */
+  @throws[IOException]
   def endHeaderBlock(): Boolean = {
+    if (state != State.READ_HEADER_REPRESENTATION) {
+      throw DECOMPRESSION_EXCEPTION;
+    }
     val truncated = headerSize > maxHeaderSize;
     reset();
     return truncated;
