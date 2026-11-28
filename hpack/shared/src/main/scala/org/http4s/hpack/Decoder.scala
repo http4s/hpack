@@ -405,8 +405,14 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
 
   /** End the current header block. Returns if the header field has been truncated.
     * This must be called after the header block has been completely decoded.
+    * 
+    * @throws IOException if the block is incomplete.
     */
+  @throws[IOException]
   def endHeaderBlock(): Boolean = {
+    if (state != State.READ_HEADER_REPRESENTATION) {
+      throw DECOMPRESSION_EXCEPTION;
+    }
     val truncated = headerSize > maxHeaderSize;
     reset();
     return truncated;
