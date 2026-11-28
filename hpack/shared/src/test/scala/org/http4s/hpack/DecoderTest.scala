@@ -123,14 +123,13 @@ class DecoderTest {
 
   @Test
   @throws[IOException]
-  def testIncompleteRepresentations(): Unit = {
+  def testIncompleteRepresentations(): Unit =
     List("ff", "ff80", "3f", "7f", "407f", "4001617f", "400261", "4001610262")
       .foreach { encoded =>
         decoder = new Decoder(DecoderTest.MAX_HEADER_SIZE, DecoderTest.MAX_HEADER_TABLE_SIZE)
         decode(encoded)
         assertIncompleteBlock()
       }
-  }
 
   @Test
   @throws[IOException]
@@ -143,6 +142,21 @@ class DecoderTest {
     decode("6263")
     assertTrue(decoder.endHeaderBlock())
   }
+
+  @Test
+  @throws[IOException]
+  def testSkippedLiteralWithEmptyValue(): Unit =
+    List("00", "10", "40").foreach { representation =>
+      decoder = new Decoder(1, 0)
+      mockListener.reset()
+      decode(representation + "026162")
+      assertIncompleteBlock()
+      decode("00")
+      assertTrue(mockListener.headers.isEmpty)
+      assertTrue(decoder.endHeaderBlock())
+      decode("82")
+      assertTrue(decoder.endHeaderBlock())
+    }
 
   @Test(expected = classOf[IOException])
   @throws[IOException]
@@ -262,6 +276,32 @@ class DecoderTest {
         )
         .toLong,
       2,
+    )
+  }
+
+  @Test
+  @throws[Exception]
+  def testLiteralWithIncrementalIndexingWithLargeName()
+      : Unit = { // Ignore header name that exceeds max header size
+    val sb = new StringBuilder
+    sb.append("407F817F")
+    for (i <- 0 until 16384)
+      sb.append("61")
+    sb.append("00")
+    decode(sb.toString)
+    assertTrue(mockListener.headers.isEmpty)
+    // Verify header block is reported as truncated
+    assertTrue(decoder.endHeaderBlock())
+    decode("4004" + DecoderTest.hex("name") + "05" + DecoderTest.hex("value") + "BE")
+    assertTrue(
+      mockListener.headers ===
+        List.fill(2)(
+          (
+            DecoderTest.getBytes("name"),
+            DecoderTest.getBytes("value"),
+            false,
+          )
+        )
     )
   }
 
