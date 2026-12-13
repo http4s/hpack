@@ -107,7 +107,7 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
     */
   @throws[IOException]
   def decode(in: InputStream, headerListener: HeaderListener): Unit = {
-    var seenOnlyDynamicTableSizeUpdate = true
+    var dynamicTableSizeUpdateAllowed = true
 
     while (in.available() > 0) {
       var b: Byte = 0
@@ -121,7 +121,7 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
           }
           if (b < 0) {
             // Indexed Header Field
-            seenOnlyDynamicTableSizeUpdate = false
+            dynamicTableSizeUpdateAllowed = false
             index = b & 0x7f;
             if (index == 0) {
               throw ILLEGAL_INDEX_VALUE;
@@ -132,7 +132,7 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
             }
           } else if ((b & 0x40) == 0x40) {
             // Literal Header Field with Incremental Indexing
-            seenOnlyDynamicTableSizeUpdate = false
+            dynamicTableSizeUpdateAllowed = false
             indexType = IndexType.INCREMENTAL;
             index = b & 0x3f;
             if (index == 0) {
@@ -146,7 +146,7 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
             }
           } else if ((b & 0x20) == 0x20) {
             // Dynamic Table Size Update
-            if (seenOnlyDynamicTableSizeUpdate) {
+            if (dynamicTableSizeUpdateAllowed) {
               index = b & 0x1f;
               if (index == 0x1f) {
                 state = State.READ_MAX_DYNAMIC_TABLE_SIZE;
@@ -159,7 +159,7 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
             }
           } else {
             // Literal Header Field without Indexing / never Indexed
-            seenOnlyDynamicTableSizeUpdate = false
+            dynamicTableSizeUpdateAllowed = false
             indexType = if ((b & 0x10) == 0x10) IndexType.NEVER else IndexType.NONE;
             index = b & 0x0f;
             if (index == 0) {
