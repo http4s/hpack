@@ -122,7 +122,6 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
           }
           if (b < 0) {
             // Indexed Header Field
-            dynamicTableSizeUpdateAllowed = false
             index = b & 0x7f;
             if (index == 0) {
               throw ILLEGAL_INDEX_VALUE;
@@ -133,7 +132,6 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
             }
           } else if ((b & 0x40) == 0x40) {
             // Literal Header Field with Incremental Indexing
-            dynamicTableSizeUpdateAllowed = false
             indexType = IndexType.INCREMENTAL;
             index = b & 0x3f;
             if (index == 0) {
@@ -160,7 +158,6 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
             }
           } else {
             // Literal Header Field without Indexing / never Indexed
-            dynamicTableSizeUpdateAllowed = false
             indexType = if ((b & 0x10) == 0x10) IndexType.NEVER else IndexType.NONE;
             index = b & 0x0f;
             if (index == 0) {
@@ -173,6 +170,9 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
               state = State.READ_LITERAL_HEADER_VALUE_LENGTH_PREFIX;
             }
           }
+          // The dynamic table update must appear once at the begining of a header
+          // or never.
+          dynamicTableSizeUpdateAllowed = false
 
         case READ_MAX_DYNAMIC_TABLE_SIZE =>
           val maxSize = decodeULE128(in);

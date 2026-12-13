@@ -108,9 +108,14 @@ class DecoderTest {
 
   @Test
   @throws[Exception]
-  def testDynamicTableSizeUpdate(): Unit = {
+  def testPackedDynamicTableSizeUpdate(): Unit = {
     decode("20")
     assertEquals(0, decoder.getMaxHeaderTableSize())
+  }
+
+  @Test
+  @throws[Exception]
+  def testDynamicTableSizeUpdate(): Unit = {
     decode("3FE11F")
     assertEquals(4096, decoder.getMaxHeaderTableSize())
   }
