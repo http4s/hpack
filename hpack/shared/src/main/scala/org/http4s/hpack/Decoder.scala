@@ -69,6 +69,7 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
   private[this] var nameLength: Int = _
   private[this] var valueLength: Int = _
   private[this] var name: Array[Byte] = _
+  private[this] var dynamicTableSizeUpdateAllowed: Boolean = true
 
   private sealed abstract class State
   private object State {
@@ -98,16 +99,16 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
   }
 
   private def reset(): Unit = {
-    headerSize = 0;
-    state = State.READ_HEADER_REPRESENTATION;
-    indexType = IndexType.NONE;
+    headerSize = 0
+    state = State.READ_HEADER_REPRESENTATION
+    indexType = IndexType.NONE
+    dynamicTableSizeUpdateAllowed = true
   }
 
   /** Decode the header block into header fields.
     */
   @throws[IOException]
   def decode(in: InputStream, headerListener: HeaderListener): Unit = {
-    var dynamicTableSizeUpdateAllowed = true
 
     while (in.available() > 0) {
       var b: Byte = 0
