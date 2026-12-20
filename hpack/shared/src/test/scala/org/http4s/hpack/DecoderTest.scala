@@ -122,6 +122,32 @@ class DecoderTest {
 
   @Test
   @throws[Exception]
+  def testTwoDynamicTableSizeUpdates(): Unit = {
+    decode("20")
+    assertEquals(0, decoder.length().toLong)
+    assertEquals(0, decoder.getMaxHeaderTableSize().toLong)
+    decode("3FE11F4004" + DecoderTest.hex("name") + "05" + DecoderTest.hex("value"))
+    assertEquals(4096, decoder.getMaxHeaderTableSize().toLong)
+    assertEquals(1L, decoder.length().toLong)
+    assertTrue(
+      mockListener.headers === List(
+        (DecoderTest.getBytes("name"), DecoderTest.getBytes("value"), false)
+      )
+    )
+  }
+
+  @Test(expected = classOf[IOException])
+  @throws[Exception]
+  def testDynamicTableSizeUpdateAfterTwoUpdatesAndHeader(): Unit =
+    decode("20218220")
+
+  @Test(expected = classOf[IOException])
+  @throws[Exception]
+  def testSecondDynamicTableSizeUpdateExceedsLimit(): Unit =
+    decode("203FE21F")
+
+  @Test
+  @throws[Exception]
   def testDynamicTableSizeUpdateRequired(): Unit = {
     decoder.setMaxHeaderTableSize(32)
     decode("3F00")

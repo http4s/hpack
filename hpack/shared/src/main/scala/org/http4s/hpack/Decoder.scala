@@ -120,6 +120,12 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
             // Encoder MUST signal maximum dynamic table size change
             throw MAX_DYNAMIC_TABLE_SIZE_CHANGE_REQUIRED;
           }
+
+          // Dynamic table size updates must appear at the begining of a header or never.
+          if ((b & 0xe0) != 0x20) {
+            dynamicTableSizeUpdateAllowed = false
+          }
+
           if (b < 0) {
             // Indexed Header Field
             index = b & 0x7f;
@@ -170,10 +176,6 @@ private[http4s] final class Decoder(dynamicTable: DynamicTable) {
               state = State.READ_LITERAL_HEADER_VALUE_LENGTH_PREFIX;
             }
           }
-          // The dynamic table update must appear once at the begining of a header
-          // or never.
-          dynamicTableSizeUpdateAllowed = false
-
         case READ_MAX_DYNAMIC_TABLE_SIZE =>
           val maxSize = decodeULE128(in);
           if (maxSize == -1) {
